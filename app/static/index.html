@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta
+      name="description"
+      content="Lite RAG — interrogez votre documentation Markdown et PDF en langage naturel."
+    >
+    <title>Lite RAG — Assistant documentaire</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230f766e'/%3E%3Cpath d='M9 10h14M9 16h10M9 22h7' stroke='white' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E"
+    >
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="/static/app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Bibliothèque documentaire">
+        <header class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 6.5C4 4.6 7.6 3 12 3s8 1.6 8 3.5S16.4 10 12 10 4 8.4 4 6.5Z"/>
+              <path d="M4 6.5v5c0 1.9 3.6 3.5 8 3.5 1.1 0 2.2-.1 3.1-.3"/>
+              <path d="M4 11.5v5c0 1.9 3.6 3.5 8 3.5 1 0 2-.1 2.9-.3"/>
+              <circle cx="17.5" cy="17.5" r="3"/>
+              <path d="m19.8 19.8 1.7 1.7"/>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <p class="brand-name">Lite RAG</p>
+            <p class="brand-sub">pgvector · Mistral</p>
+          </div>
+          <span class="status-pill" id="api-status" data-state="checking">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="api-status-label">Vérification…</span>
+          </span>
+        </header>
+
+        <p class="sidebar-intro">
+          Votre documentation reste dans PostgreSQL. Seuls les embeddings et la génération
+          passent par l'API Mistral.
+        </p>
+
+        <section class="library" aria-labelledby="library-title">
+          <div class="section-head">
+            <h2 id="library-title">Bibliothèque</h2>
+            <span class="count-badge" id="doc-count" aria-label="0 document">0</span>
+          </div>
+
+          <label
+            class="dropzone"
+            id="dropzone"
+            for="file-input"
+            tabindex="0"
+            role="button"
+            aria-label="Déposer ou choisir un fichier Markdown ou PDF"
+          >
+            <span class="dropzone-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 16V4"/>
+                <path d="m7 9 5-5 5 5"/>
+                <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+              </svg>
+            </span>
+            <span class="dropzone-title">Déposer un document</span>
+            <span class="dropzone-hint">Markdown ou PDF · 10 Mo max</span>
+            <span class="dropzone-action">Parcourir les fichiers</span>
+            <input
+              class="visually-hidden"
+              type="file"
+              id="file-input"
+              accept=".md,.markdown,.pdf,text/markdown,application/pdf"
+              tabindex="-1"
+            >
+          </label>
+
+          <div class="upload-status" id="upload-status" role="status" aria-live="polite" hidden></div>
+          <ul class="doc-list" id="doc-list" aria-label="Documents indexés"></ul>
+        </section>
+
+        <footer class="sidebar-footer">
+          <a class="text-link" href="/docs" target="_blank" rel="noopener">
+            Documentation API <span aria-hidden="true">↗</span>
+          </a>
+          <span class="sidebar-note">1 worker · zéro modèle local</span>
+        </footer>
+      </aside>
+
+      <main class="workspace">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">Assistant documentaire</p>
+            <h1>Interrogez votre base</h1>
+          </div>
+          <button class="ghost-button" id="new-chat" type="button">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14"/>
+            </svg>
+            Nouvelle conversation
+          </button>
+        </header>
+
+        <div class="chat-scroll" id="chat-scroll">
+          <section class="empty-state" id="empty-state">
+            <div class="empty-mark" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/>
+                <path d="M14 3v5h5"/>
+                <path d="M12 11v6"/>
+                <path d="M9 14h6"/>
+              </svg>
+            </div>
+            <p class="eyebrow">Recherche augmentée</p>
+            <h2>Posez une question à vos documents</h2>
+            <p class="empty-copy">
+              Déposez vos notes techniques, guides ou spécifications, puis interrogez-les en
+              langage naturel. Chaque réponse est accompagnée des extraits utilisés.
+            </p>
+            <div class="suggestions" id="suggestions" aria-label="Exemples de questions">
+              <button type="button" class="suggestion">Comment démarrer le projet ?</button>
+              <button type="button" class="suggestion">Quels sont les endpoints de l'API ?</button>
+              <button type="button" class="suggestion">Comment fonctionne le monitoring ?</button>
+              <button type="button" class="suggestion">Quelles sont les limites de l'outil ?</button>
+            </div>
+          </section>
+          <section class="messages" id="messages" aria-live="polite" aria-label="Conversation"></section>
+        </div>
+
+        <form class="composer" id="ask-form" autocomplete="off">
+          <div class="composer-box">
+            <label class="visually-hidden" for="question">Votre question</label>
+            <textarea
+              id="question"
+              name="question"
+              rows="1"
+              maxlength="2000"
+              placeholder="Posez une question sur vos documents…"
+              required
+            ></textarea>
+            <button class="send-button" id="ask-button" type="submit" aria-label="Envoyer la question">
+              <span class="send-label" id="send-label">Demander</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 19V5"/>
+                <path d="m5 12 7-7 7 7"/>
+              </svg>
+            </button>
+          </div>
+          <div class="composer-meta">
+            <span><kbd>Entrée</kbd> pour envoyer · <kbd>Maj</kbd> + <kbd>Entrée</kbd> pour une nouvelle ligne</span>
+            <span class="composer-brand">Réponses sourcées par <strong>Mistral</strong></span>
+          </div>
+        </form>
+      </main>
+    </div>
+  </body>
+</html>

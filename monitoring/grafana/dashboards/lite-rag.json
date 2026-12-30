@@ -343,7 +343,7 @@
     },
     {
       "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "description": "Débit des requêtes RAG, ventilé entre succès, absence de contexte et erreurs.",
+      "description": "Débit des requêtes de chat, ventilé entre succès et erreurs.",
       "fieldConfig": {
         "defaults": {
           "color": {"mode": "palette-classic"},
@@ -378,7 +378,7 @@
           "refId": "A"
         }
       ],
-      "title": "Débit des requêtes RAG",
+      "title": "Débit des requêtes de chat",
       "type": "timeseries"
     },
     {

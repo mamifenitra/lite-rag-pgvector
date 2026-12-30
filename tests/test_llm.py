@@ -132,6 +132,46 @@ def test_chat_sends_system_instruction_and_parses_usage():
     assert result.cost_usd == pytest.approx(1.55)
 
 
+def test_chat_maps_assistant_history_to_model_role():
+    client = LLMClient(make_settings())
+    seen = {}
+
+    def handler(request):
+        seen["payload"] = json.loads(request.content)
+        return httpx.Response(
+            200,
+            json={
+                "candidates": [
+                    {
+                        "content": {"role": "model", "parts": [{"text": "Ana."}]},
+                        "finishReason": "STOP",
+                    }
+                ],
+                "usageMetadata": {"promptTokenCount": 10, "candidatesTokenCount": 2},
+            },
+        )
+
+    mock_client(client, handler)
+    try:
+        result = client.chat(
+            [
+                {"role": "system", "content": "Système"},
+                {"role": "user", "content": "Je m'appelle Ana."},
+                {"role": "assistant", "content": "Bonjour Ana !"},
+                {"role": "user", "content": "Quel est mon prénom ?"},
+            ]
+        )
+    finally:
+        client.close()
+
+    assert seen["payload"]["contents"] == [
+        {"role": "user", "parts": [{"text": "Je m'appelle Ana."}]},
+        {"role": "model", "parts": [{"text": "Bonjour Ana !"}]},
+        {"role": "user", "parts": [{"text": "Quel est mon prénom ?"}]},
+    ]
+    assert result.answer == "Ana."
+
+
 def test_blocked_response_is_mapped_to_llm_error():
     client = LLMClient(make_settings())
 

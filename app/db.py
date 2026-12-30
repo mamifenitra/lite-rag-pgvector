@@ -51,6 +51,14 @@ def insert_document(
     return document
 
 
+def has_documents(pool: ConnectionPool) -> bool:
+    with pool.connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT EXISTS (SELECT 1 FROM documents)")
+            row = cur.fetchone()
+            return bool(row[0]) if row else False
+
+
 def list_documents(pool: ConnectionPool) -> list[dict[str, Any]]:
     with pool.connection() as conn:
         with conn.cursor(row_factory=dict_row) as cur:

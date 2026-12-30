@@ -24,7 +24,8 @@
   });
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-  const state = { documents: [], uploading: false, asking: false };
+  const MAX_HISTORY_MESSAGES = 12;
+  const state = { documents: [], uploading: false, asking: false, history: [] };
   const els = {};
   let uploadStatusTimer = null;
 
@@ -316,17 +317,20 @@
     const dots = makeEl("span", "typing-dots");
     dots.setAttribute("aria-hidden", "true");
     dots.append(makeEl("span"), makeEl("span"), makeEl("span"));
-    typing.append(dots, makeEl("span", "typing-label", "Recherche dans vos documents…"));
+    typing.append(dots, makeEl("span", "typing-label", "L'assistant répond…"));
     message.answer.classList.add("answer-content--loading");
     message.answer.replaceChildren(typing);
   }
 
-  function appendAnswerText(container, text, sourceCount) {
+  function appendAnswerText(container, text, sources) {
+    const sourceIndices = new Set(
+      sources.map((source, index) => Number(source && source.index) || index + 1),
+    );
     const parts = String(text).split(/(\[\d+\]|\*\*[^*\n]+\*\*)/g);
     for (const part of parts) {
       if (!part) continue;
       const citation = part.match(/^\[(\d+)\]$/);
-      if (citation && Number(citation[1]) >= 1 && Number(citation[1]) <= sourceCount) {
+      if (citation && sourceIndices.has(Number(citation[1]))) {
         container.append(makeEl("span", "citation", part));
       } else if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
         container.append(makeEl("strong", "", part.slice(2, -2)));
@@ -388,7 +392,7 @@
     appendAnswerText(
       message.answer,
       String(data.answer || "Aucune réponse n'a été renvoyée."),
-      sources.length,
+      sources,
     );
 
     const usage = data.usage && typeof data.usage === "object" ? data.usage : {};
@@ -422,10 +426,10 @@
     els.askButton.disabled = asking;
     els.newChat.disabled = asking;
     els.askButton.classList.toggle("is-loading", asking);
-    els.sendLabel.textContent = asking ? "Recherche…" : "Demander";
+    els.sendLabel.textContent = asking ? "Envoi…" : "Envoyer";
     els.askButton.setAttribute(
       "aria-label",
-      asking ? "Recherche en cours" : "Envoyer la question",
+      asking ? "Envoi en cours" : "Envoyer le message",
     );
   }
 
@@ -450,13 +454,25 @@
     setAsking(true);
     scrollToLatest();
 
+    const history = state.history.slice(-MAX_HISTORY_MESSAGES);
     try {
       const data = await api("/api/query", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question }),
+        body: JSON.stringify({ question, history }),
       });
-      renderAssistantMessage(pending, data && typeof data === "object" ? data : {});
+      const payload = data && typeof data === "object" ? data : {};
+      renderAssistantMessage(pending, payload);
+      const answer = String(payload.answer || "");
+      if (answer) {
+        state.history.push(
+          { role: "user", content: question },
+          { role: "assistant", content: answer },
+        );
+        if (state.history.length > MAX_HISTORY_MESSAGES) {
+          state.history = state.history.slice(-MAX_HISTORY_MESSAGES);
+        }
+      }
     } catch (error) {
       showAssistantError(pending, error instanceof Error ? error.message : "");
     } finally {
@@ -467,6 +483,7 @@
 
   function resetConversation() {
     if (state.asking) return;
+    state.history = [];
     els.messages.replaceChildren();
     els.emptyState.hidden = false;
     els.question.value = "";

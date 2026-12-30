@@ -1,15 +1,16 @@
 # Lite RAG pgvector
 
-Moteur de recherche documentaire léger et conteneurisé : déposez des fichiers Markdown ou PDF, puis interrogez-les en langage naturel.
+Assistant documentaire et conversationnel léger et conteneurisé : déposez des fichiers Markdown ou PDF pour les interroger, ou échangez librement avec l'assistant.
 
 L'inférence est déléguée à l'API Gemini (embeddings `gemini-embedding-001` + chat `gemini-3.5-flash-lite`, utilisables sur le palier gratuit). Aucun modèle n'est exécuté localement ; PostgreSQL/pgvector stocke les vecteurs et l'observabilité repose sur Prometheus + Grafana.
 
 ## Fonctionnalités
 
 - Interface web de chat avec glisser-déposer de fichiers `.md`, `.markdown` et `.pdf`.
+- Chat général (salutations, questions générales) même sans document indexé, avec historique des 12 derniers messages.
 - Découpage automatique des documents en chunks avec chevauchement.
 - Recherche vectorielle par similarité cosinus (index HNSW).
-- Réponses sourcées (extraits et score de similarité) avec estimation des tokens et du coût.
+- Réponses sourcées : seuls les extraits réellement cités sont renvoyés, avec leur score de similarité, l'estimation des tokens et du coût.
 - Métriques Prometheus et tableau de bord Grafana provisionné.
 - API REST documentée via OpenAPI (`/docs`).
 
@@ -42,7 +43,7 @@ Tous les ports sont publiés sur `127.0.0.1` uniquement. Pensez à changer les m
 
 ### Interface
 
-Ouvrez http://localhost:8000, déposez un ou plusieurs fichiers dans la zone d'import, puis posez votre question dans le chat. Les sources utilisées sont affichées sous chaque réponse.
+Ouvrez http://localhost:8000 et échangez directement avec l'assistant. Déposez un ou plusieurs fichiers dans la zone d'import pour interroger leur contenu : les réponses documentaires affichent les sources utilisées, et les questions générales ou salutations reçoivent une réponse normale. L'historique des 12 derniers messages est conservé dans le navigateur jusqu'à « Nouvelle conversation » ou au rechargement de la page.
 
 ### API
 
@@ -60,7 +61,14 @@ curl -X POST http://localhost:8000/api/documents -F "file=@notes.md"
 curl -X POST http://localhost:8000/api/query \
   -H "Content-Type: application/json" \
   -d '{"question": "Quelle est la durée de conservation ?", "top_k": 4}'
+
+# Poursuivre une conversation (12 messages max, 4000 caractères par message)
+curl -X POST http://localhost:8000/api/query \
+  -H "Content-Type: application/json" \
+  -d '{"question": "Et pour les sauvegardes ?", "history": [{"role": "user", "content": "Bonjour"}, {"role": "assistant", "content": "Bonjour !"}]}'
 ```
+
+Le champ `history` est optionnel et limité aux 12 derniers messages (`user` / `assistant`). Sans document indexé, ou pour une question sans rapport avec les documents, l'assistant répond sans sources ; en mode documentaire, seuls les extraits cités `[n]` sont renvoyés.
 
 Exemple de réponse de `/api/query` :
 
@@ -115,7 +123,7 @@ La dimension des vecteurs est fixée à 1024 dans `db/init.sql` et `app/config.p
 L'application expose les métriques suivantes :
 
 - `rag_query_duration_seconds` : durée des requêtes RAG.
-- `rag_queries_total{status}` : requêtes terminées (`ok`, `empty`, `error`).
+- `rag_queries_total{status}` : requêtes terminées (`ok`, `error`).
 - `llm_request_duration_seconds{operation}` : latence des appels Gemini (`embedding`, `chat`).
 - `llm_tokens_total{operation,kind}` : tokens consommés (`input`, `output`).
 - `llm_cost_usd_total{operation}` : coût estimé cumulé.
@@ -140,7 +148,7 @@ Grafana --query--> Prometheus
 │   ├── db.py            # Pool PostgreSQL, insertion et recherche vectorielle
 │   ├── ingestion.py     # Extraction Markdown/PDF et découpage en chunks
 │   ├── llm.py           # Client Gemini, coûts et métriques LLM
-│   ├── rag.py           # Construction du prompt et réponse sourcée
+│   ├── rag.py           # Prompts, historique et réponse sourcée ou générale
 │   ├── metrics.py       # Métriques Prometheus
 │   ├── main.py          # Routes FastAPI et gestion d'erreurs
 │   └── static/          # Interface web (HTML/CSS/JS sans dépendance)
@@ -168,7 +176,7 @@ Les tests unitaires ne nécessitent ni base de données ni clé API. La CI GitHu
 - Pas d'authentification ni de multi-utilisateur : à placer derrière un reverse proxy authentifié en production.
 - Les PDF scannés sans couche texte ne sont pas pris en charge (pas d'OCR).
 - L'ingestion n'est pas dédupliquée et il n'existe pas encore de suppression de document.
-- Les messages utilisateur et les réponses ne sont pas persistés.
+- L'historique de conversation (12 derniers messages) reste dans la mémoire du navigateur et n'est pas persisté en base ; il est perdu au rechargement de la page.
 - Les coûts sont des estimations indicatives, pas des relevés de facturation.
 - Un seul worker uvicorn ; l'application vise un usage personnel ou de petite équipe.
 

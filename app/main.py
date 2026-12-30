@@ -1,6 +1,7 @@
 import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Literal
 
 import psycopg
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile, status
@@ -20,9 +21,30 @@ logger = logging.getLogger(__name__)
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 
+MAX_HISTORY_MESSAGES = 12
+MAX_HISTORY_MESSAGE_CHARS = 4000
+
+
+class HistoryMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=MAX_HISTORY_MESSAGE_CHARS)
+
+    @field_validator("content")
+    @classmethod
+    def validate_content(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Le contenu du message ne peut pas être vide.")
+        return value
+
+
 class QueryRequest(BaseModel):
     question: str = Field(min_length=1, max_length=2000)
     top_k: int | None = Field(default=None, ge=1, le=10)
+    history: list[HistoryMessage] = Field(
+        default_factory=list,
+        max_length=MAX_HISTORY_MESSAGES,
+    )
 
     @field_validator("question")
     @classmethod
@@ -149,6 +171,7 @@ def query(request: Request, body: QueryRequest) -> dict:
         pool=request.app.state.pool,
         llm=request.app.state.llm,
         settings=settings,
+        history=[item.model_dump() for item in body.history],
     )
 
 

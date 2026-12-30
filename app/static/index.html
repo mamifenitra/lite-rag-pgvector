@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta
       name="description"
-      content="Lite RAG — interrogez votre documentation Markdown et PDF en langage naturel."
+      content="Lite RAG — discutez avec votre documentation Markdown et PDF en langage naturel."
     >
     <title>Lite RAG — Assistant documentaire</title>
     <link
@@ -91,8 +91,8 @@
       <main class="workspace">
         <header class="topbar">
           <div>
-            <p class="eyebrow">Assistant documentaire</p>
-            <h1>Interrogez votre base</h1>
+            <p class="eyebrow">Assistant documentaire & conversationnel</p>
+            <h1>Posez une question ou discutez</h1>
           </div>
           <button class="ghost-button" id="new-chat" type="button">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
@@ -113,12 +113,13 @@
               </svg>
             </div>
             <p class="eyebrow">Recherche augmentée</p>
-            <h2>Posez une question à vos documents</h2>
+            <h2>Discutez avec l'assistant</h2>
             <p class="empty-copy">
-              Déposez vos notes techniques, guides ou spécifications, puis interrogez-les en
-              langage naturel. Chaque réponse est accompagnée des extraits utilisés.
+              Échangez librement ou déposez vos notes techniques, guides et spécifications pour
+              les interroger. Les réponses documentaires sont accompagnées des extraits utilisés.
             </p>
             <div class="suggestions" id="suggestions" aria-label="Exemples de questions">
+              <button type="button" class="suggestion">Bonjour !</button>
               <button type="button" class="suggestion">Comment démarrer le projet ?</button>
               <button type="button" class="suggestion">Quels sont les endpoints de l'API ?</button>
               <button type="button" class="suggestion">Comment fonctionne le monitoring ?</button>
@@ -130,17 +131,17 @@
 
         <form class="composer" id="ask-form" autocomplete="off">
           <div class="composer-box">
-            <label class="visually-hidden" for="question">Votre question</label>
+            <label class="visually-hidden" for="question">Votre message</label>
             <textarea
               id="question"
               name="question"
               rows="1"
               maxlength="2000"
-              placeholder="Posez une question sur vos documents…"
+              placeholder="Posez une question ou écrivez un message…"
               required
             ></textarea>
-            <button class="send-button" id="ask-button" type="submit" aria-label="Envoyer la question">
-              <span class="send-label" id="send-label">Demander</span>
+            <button class="send-button" id="ask-button" type="submit" aria-label="Envoyer le message">
+              <span class="send-label" id="send-label">Envoyer</span>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M12 19V5"/>
                 <path d="m5 12 7-7 7 7"/>

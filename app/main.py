@@ -52,7 +52,7 @@ app = FastAPI(
     title="Lite RAG pgvector",
     description=(
         "Moteur de recherche documentaire léger : embeddings et génération délégués à l'API "
-        "Mistral, recherche vectorielle dans PostgreSQL/pgvector."
+        "Gemini, recherche vectorielle dans PostgreSQL/pgvector."
     ),
     version="1.0.0",
     lifespan=lifespan,

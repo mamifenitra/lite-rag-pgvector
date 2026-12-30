@@ -43,7 +43,7 @@ def answer_question(
 ) -> dict:
     with RAG_QUERY_DURATION.time():
         try:
-            query_embedding = llm.embed([question])[0]
+            query_embedding = llm.embed([question], task_type="RETRIEVAL_QUERY")[0]
             chunks = search_chunks(pool, query_embedding, top_k)
             if not chunks:
                 RAG_QUERIES_TOTAL.labels(status="empty").inc()

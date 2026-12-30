@@ -8,20 +8,20 @@ RAG_QUERY_DURATION = Histogram(
 
 LLM_REQUEST_DURATION = Histogram(
     "llm_request_duration_seconds",
-    "Latence des appels à l'API Mistral.",
+    "Latence des appels à l'API Gemini.",
     labelnames=["operation"],
     buckets=(0.05, 0.1, 0.25, 0.5, 1.0, 2.0, 4.0, 8.0, 15.0, 30.0),
 )
 
 LLM_TOKENS = Counter(
     "llm_tokens_total",
-    "Tokens consommés via l'API Mistral.",
+    "Tokens consommés via l'API Gemini.",
     labelnames=["operation", "kind"],
 )
 
 LLM_COST_USD = Counter(
     "llm_cost_usd_total",
-    "Coût estimé des appels Mistral en dollars US.",
+    "Coût estimé des appels Gemini en dollars US.",
     labelnames=["operation"],
 )
 

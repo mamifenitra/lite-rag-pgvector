@@ -45,7 +45,7 @@
     },
     {
       "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "description": "Tokens d'entrée et de sortie consommés auprès de l'API Mistral.",
+      "description": "Tokens d'entrée et de sortie consommés auprès de l'API Gemini.",
       "fieldConfig": {
         "defaults": {
           "color": {"fixedColor": "#2563eb", "mode": "fixed"},
@@ -214,7 +214,7 @@
     },
     {
       "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "description": "Latence des appels sortants vers l'API Mistral, séparée entre embeddings et génération.",
+      "description": "Latence des appels sortants vers l'API Gemini, séparée entre embeddings et génération.",
       "fieldConfig": {
         "defaults": {
           "color": {"mode": "palette-classic"},
@@ -257,7 +257,7 @@
           "refId": "B"
         }
       ],
-      "title": "Latence API Mistral",
+      "title": "Latence API Gemini",
       "type": "timeseries"
     },
     {
@@ -432,7 +432,7 @@
   ],
   "refresh": "5s",
   "schemaVersion": 39,
-  "tags": ["lite-rag", "pgvector", "mistral"],
+  "tags": ["lite-rag", "pgvector", "gemini"],
   "templating": {"list": []},
   "time": {"from": "now-15m", "to": "now"},
   "timepicker": {},

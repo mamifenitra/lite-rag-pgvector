@@ -3,7 +3,8 @@ from functools import lru_cache
 from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-# Dimension imposée par le schéma SQL (chunks.embedding vector(1024)) et mistral-embed.
+# Dimension imposée par le schéma SQL (chunks.embedding vector(1024)).
+# gemini-embedding-001 accepte outputDimensionality entre 128 et 3072.
 EMBEDDING_DIM = 1024
 
 
@@ -14,10 +15,10 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    mistral_api_key: str = ""
-    mistral_base_url: str = "https://api.mistral.ai/v1"
-    chat_model: str = "mistral-small-latest"
-    embedding_model: str = "mistral-embed"
+    gemini_api_key: str = ""
+    gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta"
+    chat_model: str = "gemini-3.5-flash-lite"
+    embedding_model: str = "gemini-embedding-001"
     request_timeout_s: float = Field(default=60.0, gt=0)
 
     database_url: str = "postgresql://rag:rag@db:5432/rag"
@@ -27,9 +28,9 @@ class Settings(BaseSettings):
     top_k: int = Field(default=4, ge=1, le=10)
     max_upload_mb: int = Field(default=10, ge=1, le=100)
 
-    chat_input_price_per_1m: float = Field(default=0.10, ge=0)
-    chat_output_price_per_1m: float = Field(default=0.30, ge=0)
-    embedding_price_per_1m: float = Field(default=0.10, ge=0)
+    chat_input_price_per_1m: float = Field(default=0.30, ge=0)
+    chat_output_price_per_1m: float = Field(default=2.50, ge=0)
+    embedding_price_per_1m: float = Field(default=0.15, ge=0)
 
     @model_validator(mode="after")
     def validate_chunking(self) -> "Settings":

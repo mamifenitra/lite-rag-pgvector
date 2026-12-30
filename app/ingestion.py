@@ -109,7 +109,7 @@ def ingest_document(
     if not chunks:
         raise IngestionError("Aucun texte exploitable dans ce fichier.")
 
-    embeddings = llm.embed(chunks)
+    embeddings = llm.embed(chunks, task_type="RETRIEVAL_DOCUMENT")
     document = insert_document(pool, clean_name, chunks, embeddings)
     metrics.DOCUMENTS_INDEXED_TOTAL.inc()
     metrics.CHUNKS_INDEXED_TOTAL.inc(len(chunks))

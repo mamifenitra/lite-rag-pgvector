@@ -8,8 +8,8 @@ class FakeLLM:
         self.embed_calls = []
         self.chat_calls = []
 
-    def embed(self, texts):
-        self.embed_calls.append(texts)
+    def embed(self, texts, **kwargs):
+        self.embed_calls.append((texts, kwargs))
         return [[0.1] * 1024 for _ in texts]
 
     def chat(self, messages):
@@ -72,6 +72,7 @@ def test_answer_question_builds_context_and_returns_sources(monkeypatch):
         "estimated_cost_usd": 0.000021,
     }
 
+    assert llm.embed_calls[0][1] == {"task_type": "RETRIEVAL_QUERY"}
     messages = llm.chat_calls[0]
     assert messages[0]["role"] == "system"
     assert "Le projet utilise FastAPI et pgvector." in messages[1]["content"]
